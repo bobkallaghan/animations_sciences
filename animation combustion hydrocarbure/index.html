@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Combustion d’un hydrocarbure – bec Bunsen</title>
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#0d1220;--panel:#171e33;--line:#2c3656;--txt:#e8ecf7;--mut:#9aa6c7;--acc:#ffb547;--ok:#5ad1a0}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#0d1220}}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.4}
+main{max-width:980px;margin:0 auto;padding:14px}
+h1{font-size:1.25rem;margin:4px 0 12px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;align-items:center}
+.grp{display:flex;gap:6px;flex-wrap:wrap;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:12px;align-items:center}
+.grp b{font-size:.75rem;color:var(--mut);font-weight:600;padding:0 6px;text-transform:uppercase;letter-spacing:.04em}
+button{font:inherit;font-size:.92rem;color:var(--txt);background:#222c4a;border:1px solid var(--line);border-radius:9px;padding:8px 13px;cursor:pointer}
+button:hover{background:#2d3a63}
+button.on{background:var(--acc);color:#1a1200;border-color:var(--acc);font-weight:600}
+button.id.on{background:var(--ok);border-color:var(--ok)}
+svg{width:100%;height:auto;display:block;background:#0a0f1c;border:1px solid var(--line);border-radius:14px}
+#cap{min-height:1.6em;color:var(--mut);margin:8px 2px;font-size:.95rem}
+#bilan{display:none;gap:10px;margin-top:8px}
+body.show #bilan{display:grid;grid-template-columns:1fr 1fr}
+@media(max-width:700px){body.show #bilan{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:.9rem}
+.card h2{font-size:.95rem;margin:0 0 4px}
+.card.dim{opacity:.4}
+/* flamme */
+.fl{transform-box:fill-box;transform-origin:50% 100%;animation:fk .16s infinite alternate}
+@keyframes fk{from{transform:scale(1,1)}to{transform:scale(.95,1.06)}}
+#fOpen,#fClosed,#glowO,#glowC{transition:opacity .5s}
+#fClosed,#glowC{opacity:0}
+svg.closed #fOpen,svg.closed #glowO{opacity:0}
+svg.closed #fClosed,svg.closed #glowC{opacity:1}
+svg.closed #hole,svg.closed .air{opacity:0}
+#hole,.air{transition:opacity .4s}
+.air{animation:ar 1s infinite}
+@keyframes ar{0%{transform:translateX(-8px);opacity:0}50%{opacity:.8}100%{transform:translateX(4px);opacity:0}}
+#virole{transition:transform .5s}
+svg.closed #virole{transform:translateX(0)}
+/* outils */
+#tool{opacity:0;transition:opacity .4s}
+.sub{display:none}
+.sub.v{display:block}
+#soot{opacity:0;transition:opacity 1.6s}
+.drop{opacity:0;transition:opacity .6s}
+#fog{opacity:0;transition:opacity 3s}
+#tubeRot{transform-box:fill-box;transform-origin:center;transition:transform 1s}
+#liq{opacity:0;transition:opacity .6s,fill 1.8s}
+#stream{opacity:0;transition:opacity .3s}
+#shake.go{animation:sh .9s ease-in-out}
+@keyframes sh{0%,100%{transform:rotate(0)}15%{transform:rotate(-14deg)}30%{transform:rotate(14deg)}45%{transform:rotate(-12deg)}60%{transform:rotate(12deg)}80%{transform:rotate(-6deg)}}
+#shake{transform-box:fill-box;transform-origin:50% 100%}
+/* étiquettes d’identification */
+.lab{opacity:0;transition:opacity .5s;font-size:15px;font-weight:600;paint-order:stroke;stroke:#0a0f1c;stroke-width:5px;stroke-linejoin:round}
+body.show svg.r-soot #lSoot,body.show svg.r-eau #lEau,body.show svg.r-co2 #lCo2,body.show svg:not(.closed) #lOpen,body.show svg.closed #lClosed{opacity:1}
+</style>
+</head>
+<body>
+<main>
+<h1>Combustion d’un hydrocarbure dans l’air – bec Bunsen</h1>
+
+<div class="bar">
+  <div class="grp"><b>Virole</b>
+    <button id="bOpen" class="on">Grande ouverte</button>
+    <button id="bClosed">Fermée</button></div>
+  <div class="grp"><b>Test</b>
+    <button data-t="sou">Soucoupe en porcelaine</button>
+    <button data-t="bec">Bécher sec et froid</button>
+    <button data-t="tub">Tube à essais + eau de chaux</button>
+    <button id="bClear">Retirer</button></div>
+  <div class="grp"><b>Enseignant</b>
+    <button id="bId" class="id">Afficher l’identification</button></div>
+</div>
+
+<svg id="sc" viewBox="0 0 800 520" role="img" aria-label="Bec Bunsen et expériences de combustion">
+<defs>
+  <linearGradient id="gO" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#2f6bff"/><stop offset=".6" stop-color="#7fb4ff"/><stop offset="1" stop-color="#c9defc" stop-opacity=".5"/></linearGradient>
+  <linearGradient id="gC" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#3c6cff"/><stop offset=".18" stop-color="#ffb21e"/><stop offset=".7" stop-color="#ff9a1a"/><stop offset="1" stop-color="#ff6a00" stop-opacity=".75"/></linearGradient>
+  <radialGradient id="rO"><stop offset="0" stop-color="#4f86ff" stop-opacity=".35"/><stop offset="1" stop-color="#4f86ff" stop-opacity="0"/></radialGradient>
+  <radialGradient id="rC"><stop offset="0" stop-color="#ff9a1a" stop-opacity=".45"/><stop offset="1" stop-color="#ff9a1a" stop-opacity="0"/></radialGradient>
+  <linearGradient id="metal" x1="0" x2="1"><stop offset="0" stop-color="#6b7388"/><stop offset=".45" stop-color="#d4d9e6"/><stop offset="1" stop-color="#5b6379"/></linearGradient>
+  <filter id="bl"><feGaussianBlur stdDeviation="1.6"/></filter>
+</defs>
+
+<!-- paillasse -->
+<rect x="0" y="478" width="800" height="42" fill="#1a2138"/><line x1="0" y1="478" x2="800" y2="478" stroke="#2c3656" stroke-width="2"/>
+
+<!-- halo -->
+<circle id="glowO" cx="400" cy="350" r="90" fill="url(#rO)"/>
+<circle id="glowC" cx="400" cy="320" r="150" fill="url(#rC)"/>
+
+<!-- bec Bunsen -->
+<path d="M120 470 Q200 455 388 452" stroke="#7c3b3b" stroke-width="9" fill="none" stroke-linecap="round"/>
+<path d="M350 478 Q352 462 380 458 L420 458 Q448 462 450 478Z" fill="url(#metal)"/>
+<rect x="391" y="398" width="18" height="62" fill="url(#metal)"/>
+<rect x="387" y="396" width="26" height="6" rx="2" fill="#aab1c4"/>
+<g id="virole">
+  <rect x="382" y="424" width="36" height="28" rx="3" fill="#3a4258"/>
+  <rect x="382" y="424" width="36" height="28" rx="3" fill="none" stroke="#8d96ad"/>
+  <ellipse id="hole" cx="400" cy="438" rx="11" ry="6" fill="#05070d"/>
+</g>
+<g fill="none" stroke="#7fb4ff" stroke-width="2" stroke-linecap="round">
+  <path class="air" d="M340 438 H368"/><path class="air" style="animation-delay:.3s" d="M340 446 H368"/>
+  <path class="air" d="M460 438 H432"/><path class="air" style="animation-delay:.3s" d="M460 446 H432"/>
+</g>
+
+<!-- flammes -->
+<g id="fOpen"><g class="fl" filter="url(#bl)">
+  <path d="M384 398 C366 360 388 330 400 296 C412 330 434 360 416 398Z" fill="url(#gO)"/>
+  <path d="M392 398 C388 376 396 360 400 342 C404 360 412 376 408 398Z" fill="#2457f0"/>
+</g></g>
+<g id="fClosed"><g class="fl" filter="url(#bl)" style="animation-duration:.32s">
+  <path d="M382 398 C352 342 384 292 400 226 C416 292 448 342 418 398Z" fill="url(#gC)"/>
+  <path d="M392 398 C390 384 396 376 400 368 C404 376 410 384 408 398Z" fill="#3c6cff" opacity=".8"/>
+</g></g>
+
+<!-- outil actif -->
+<g id="tool">
+  <!-- soucoupe -->
+  <g class="sub" id="sSou">
+    <line x1="48" y1="-16" x2="170" y2="-80" stroke="#8d96ad" stroke-width="5" stroke-linecap="round"/>
+    <path d="M-52 -18 L52 -18 Q42 -2 0 2 Q-42 -2 -52 -18Z" fill="#f1ede4" stroke="#b9b3a4" stroke-width="2"/>
+    <ellipse id="soot" cx="0" cy="-1" rx="30" ry="4.5" fill="#050505"/>
+  </g>
+  <!-- bécher -->
+  <g class="sub" id="sBec">
+    <rect id="glass" x="-56" y="-172" width="112" height="172" rx="4" fill="#9fd0ff" fill-opacity=".12" stroke="#cfe6ff" stroke-width="2"/>
+    <rect id="fog" x="-54" y="-170" width="108" height="168" fill="#e6f2ff" fill-opacity=".38"/>
+    <g id="drops" fill="#e9f5ff" fill-opacity=".9"></g>
+  </g>
+  <!-- tube -->
+  <g class="sub" id="sTub">
+    <g id="shake"><g id="tubeRot">
+      <path d="M-18 0 L-18 -102 A18 18 0 0 1 18 -102 L18 0Z" fill="#9fd0ff" fill-opacity=".1"/>
+      <path id="liq" d="M-16 -96 L16 -96 L16 -108 Q16 -118 0 -119 Q-16 -118 -16 -108Z" fill="#cfe9f7" fill-opacity=".8" transform="translate(0,0)"/>
+      <path d="M-18 0 L-18 -102 A18 18 0 0 1 18 -102 L18 0" fill="none" stroke="#cfe6ff" stroke-width="2.4"/>
+    </g></g>
+  </g>
+</g>
+
+<!-- support tube + filet d’eau de chaux -->
+<g id="rack" style="display:none">
+  <rect x="612" y="432" width="56" height="8" rx="3" fill="#3a4258"/>
+  <g transform="translate(700,330) rotate(115)"><path d="M-14 0 H14 V30 H-14Z M-6 0 V-14 H6 V0Z" fill="#9fd0ff" fill-opacity=".25" stroke="#cfe6ff" stroke-width="2"/><rect x="-12" y="8" width="24" height="20" fill="#cfe9f7" fill-opacity=".7"/></g>
+  <rect id="stream" x="639" y="334" width="3" height="76" fill="#cfe9f7"/>
+</g>
+
+<!-- étiquettes (identification) -->
+<text id="lOpen" class="lab" x="40" y="330" fill="#7fb4ff">Flamme bleue</text>
+<text class="lab" x="40" y="350" fill="#7fb4ff" style="font-weight:400;font-size:13px" id="lOpen2">combustion complète</text>
+<text id="lClosed" class="lab" x="40" y="300" fill="#ffb547">Flamme jaune éclairante</text>
+<text id="lClosed2" class="lab" x="40" y="320" fill="#ffb547" style="font-weight:400;font-size:13px">combustion incomplète</text>
+<text id="lSoot" class="lab" x="560" y="288" fill="#ffd27a">Dépôt noir : carbone C (suie)</text>
+<text id="lEau" class="lab" x="480" y="40" fill="#9fd9ff">Buée : eau H₂O</text>
+<text id="lCo2" class="lab" x="640" y="290" text-anchor="middle" fill="#fff">Eau de chaux trouble</text>
+<text id="lCo2b" class="lab" x="640" y="308" text-anchor="middle" fill="#fff" style="font-weight:400;font-size:13px">⇒ dioxyde de carbone CO₂</text>
+</svg>
+
+<div id="cap">Allumez le bec Bunsen, choisissez la position de la virole puis un test.</div>
+
+<div id="bilan">
+  <div class="card" id="cC"><h2>Virole ouverte – combustion complète</h2>
+    Flamme bleue, peu éclairante. Produits : <b>eau H₂O</b> et <b>dioxyde de carbone CO₂</b>.<br>
+    C₄H₁₀ + 13/2 O₂ → 4 CO₂ + 5 H₂O</div>
+  <div class="card" id="cI"><h2>Virole fermée – combustion incomplète</h2>
+    Flamme jaune, éclairante. Produits : <b>carbone C</b> (suie), <b>monoxyde de carbone CO</b> (invisible, toxique), eau H₂O et CO₂.<br>
+    ex. C₄H₁₀ + 5/2 O₂ → 4 C + 5 H₂O</div>
+</div>
+</main>
+
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var sc=$('sc'),tool=$('tool'),T=[],closed=false,tip=298;
+// étiquettes secondaires suivent les principales
+['lOpen2','lClosed2','lCo2b'].forEach(function(id){});
+var css=document.createElement('style');
+css.textContent='body.show svg:not(.closed) #lOpen2,body.show svg.closed #lClosed2,body.show svg.r-co2 #lCo2b{opacity:1}';
+document.head.appendChild(css);
+// gouttelettes
+var dg=$('drops'),ns='http://www.w3.org/2000/svg',D=[];
+for(var i=0;i<46;i++){var c=document.createElementNS(ns,'circle');
+ c.setAttribute('cx',(-48+Math.random()*96).toFixed(1));c.setAttribute('cy',(-160+Math.random()*150).toFixed(1));
+ c.setAttribute('r',(1.5+Math.random()*2.6).toFixed(1));c.setAttribute('class','drop');dg.appendChild(c);D.push(c);}
+function later(f,ms){T.push(setTimeout(f,ms))}
+function mv(x,y,ms){tool.style.transition=(ms?'transform '+ms+'ms ease-in-out,':'')+'opacity .4s';tool.style.transform='translate('+x+'px,'+y+'px)'}
+function reflow(){void tool.getBoundingClientRect()}
+function cap(t){$('cap').textContent=t}
+function reset(){
+ T.forEach(clearTimeout);T=[];
+ tool.style.opacity=0;
+ ['sSou','sBec','sTub'].forEach(function(i){$(i).classList.remove('v')});
+ $('soot').style.opacity=0;$('fog').style.opacity=0;D.forEach(function(d){d.style.opacity=0});
+ var l=$('liq');l.style.opacity=0;l.style.fill='#cfe9f7';
+ $('tubeRot').style.transform='rotate(0deg)';$('rack').style.display='none';$('stream').style.opacity=0;
+ $('shake').classList.remove('go');
+ sc.classList.remove('r-soot','r-eau','r-co2');
+ document.querySelectorAll('[data-t]').forEach(function(b){b.classList.remove('on')});
+}
+function setMode(c){
+ closed=c;tip=c?232:298;reset();
+ sc.classList.toggle('closed',c);
+ $('bOpen').classList.toggle('on',!c);$('bClosed').classList.toggle('on',c);
+ $('cC').classList.toggle('dim',c);$('cI').classList.toggle('dim',!c);
+ cap(c?'Virole fermée : arrivée d’air limitée. Observez la flamme.':'Virole grande ouverte : observez la couleur de la flamme.');
+}
+function run(n){
+ reset();
+ document.querySelector('[data-t="'+n+'"]').classList.add('on');
+ if(n==='sou'){
+  $('sSou').classList.add('v');var y=tip+14;
+  mv(230,y,0);reflow();tool.style.opacity=1;
+  cap('La soucoupe propre est passée rapidement au-dessus de la flamme. Observez le fond.');
+  later(function(){mv(400,y,700)},60);
+  later(function(){if(closed){$('soot').style.opacity=.95}},800);
+  later(function(){mv(560,y-40,800);if(closed)sc.classList.add('r-soot');cap('Observez le fond de la soucoupe.')},2600);
+ }
+ if(n==='bec'){
+  $('sBec').classList.add('v');
+  mv(400,90,0);reflow();tool.style.opacity=1;
+  cap('Un bécher sec et froid est maintenu quelques secondes au-dessus de la flamme. Observez les parois.');
+  later(function(){mv(400,205,800)},60);
+  later(function(){$('fog').style.opacity=1;D.forEach(function(d,i){setTimeout(function(){d.style.opacity=.95},i*70)});},1200);
+  later(function(){sc.classList.add('r-eau')},2200);
+ }
+ if(n==='tub'){
+  $('sTub').classList.add('v');
+  mv(400,90,0);reflow();tool.style.opacity=1;
+  cap('Les gaz sont recueillis au-dessus de la flamme avec un tube retourné.');
+  later(function(){mv(400,215,800)},60);
+  later(function(){mv(640,432,1100);$('tubeRot').style.transform='rotate(180deg)';$('rack').style.display='block';cap('Le tube est retourné, puis on verse rapidement un peu d’eau de chaux.')},3200);
+  later(function(){$('stream').style.opacity=1;$('liq').style.opacity=1},4600);
+  later(function(){$('stream').style.opacity=0;cap('On agite… Observez.');$('shake').classList.add('go')},5400);
+  later(function(){$('liq').style.fill='#f4f4ee';$('liq').style.opacity=1},6400);
+  later(function(){sc.classList.add('r-co2');cap('Observation terminée.')},8000);
+ }
+}
+$('bOpen').onclick=function(){setMode(false)};
+$('bClosed').onclick=function(){setMode(true)};
+$('bClear').onclick=function(){reset();cap('Prêt pour une nouvelle observation.')};
+document.querySelectorAll('[data-t]').forEach(function(b){b.onclick=function(){run(b.dataset.t)}});
+$('bId').onclick=function(){var s=document.body.classList.toggle('show');this.classList.toggle('on',s);this.textContent=s?'Masquer l’identification':'Afficher l’identification'};
+setMode(false);
+})();
+</script>
+</body>
+</html>
