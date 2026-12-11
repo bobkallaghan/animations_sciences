@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Eau, huile et pastille effervescente</title>
+<meta name="claude:search" content="Animation interactive de sciences en trois parties : le sirop se mélange à l’eau (vote de la classe), puis l’huile ne se mélange pas à l’eau colorée dans une bouteille, enfin une pastille effervescente libère des bulles de gaz. Illustre solide, liquide et gaz, comme une lampe à lave.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f3f5f7;--card:#fff;--ink:#14212b;--mut:#5b6b78;--line:#cdd6dd;--acc:#0b6e8a;--wire:#2b3a45;--v:#c2410c;--lamp:#ffc83d;--ok:#1b7f4b;--bad:#b42318;--lcd:#10261c;--lcdt:#7dffb0;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10171d;--card:#18232c;--ink:#e6edf2;--mut:#9fb0bc;--line:#2e3d49;--acc:#4cc3e0;--wire:#b8c6d0;--v:#fb923c;--ok:#4ade80;--bad:#f87171}}
+:root[data-theme="dark"]{--bg:#10171d;--card:#18232c;--ink:#e6edf2;--mut:#9fb0bc;--line:#2e3d49;--acc:#4cc3e0;--wire:#b8c6d0;--v:#fb923c;--ok:#4ade80;--bad:#f87171}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Trebuchet MS","Segoe UI",system-ui,sans-serif}
+main{max-width:980px;margin:0 auto;padding:16px}
+h1{font-size:1.35rem;margin:0 0 4px}
+p.sub{margin:0 0 14px;color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:1fr 280px;gap:14px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+svg{width:100%;height:auto;display:block}
+.ctl{display:flex;flex-direction:column;gap:12px}
+.ctl h2{font-size:1rem;margin:0 0 4px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+button,.seg label{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:8px 12px;cursor:pointer;min-height:40px}
+button:hover{border-color:var(--acc)}
+button:focus-visible,input:focus-visible+span,input[type=range]:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700}
+@media (prefers-color-scheme:dark){button.pri{color:#06222b}}
+.seg{display:flex;gap:8px}
+.seg input{position:absolute;opacity:0}
+.seg label{flex:1;text-align:center}
+.seg input:checked+span{font-weight:700}
+.seg label:has(input:checked){border-color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.big{font-size:1.6rem;font-weight:700}
+#msg{min-height:2.8em;font-size:.92rem;color:var(--mut)}
+#msg.err{color:var(--bad)}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:center}
+th{background:color-mix(in srgb,var(--acc) 12%,var(--card))}
+td.empty{color:var(--mut)}
+td.done{color:var(--ok);font-weight:700}
+.wrap{overflow-x:auto}
+ol{margin:0;padding-left:20px}
+li{margin:2px 0}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.tabs button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc);font-weight:700}
+canvas{width:100%;height:auto;display:block}
+.steps li.done{color:var(--ok)}.steps li.cur{font-weight:700}
+.bar{height:14px;background:var(--acc);border-radius:4px;min-width:2px;transition:width .3s}
+[hidden]{display:none!important}
+#msg{min-height:5.5em;font-size:1rem;color:var(--ink)}
+</style>
+</head>
+<body>
+<main>
+<h1>Eau, huile et pastille effervescente</h1>
+<p class="sub">Peut-on toujours mélanger deux liquides ? Où sont le solide, le liquide et le gaz ?</p>
+<div class="tabs" role="group" aria-label="Parties"><button id="t1">1. Sirop et eau</button><button id="t2">2. Eau et huile</button><button id="t3">3. La pastille</button></div>
+<div class="grid">
+<div class="card"><canvas id="cv" role="img" aria-label="Animation de l’expérience : verre ou bouteille transparente avec les liquides"></canvas></div>
+<div class="card ctl">
+<div><h2 id="ttl"></h2><ol class="steps" id="lst"></ol></div>
+<div id="sw"><h2>Sirop</h2><div class="seg"><label><input type="radio" name="sy" value="g" checked><span>Grenadine</span></label><label><input type="radio" name="sy" value="m"><span>Menthe</span></label></div></div>
+<button id="go" class="pri"></button>
+<div id="msg" aria-live="polite"></div>
+<div id="vote" hidden><h2>Vote de la classe</h2>
+<div class="row"><button id="v0">Oui, toujours</button><button id="v1">Non, pas toujours</button></div>
+<div style="margin-top:8px"><div>Oui : <b id="n0">0</b></div><div class="bar" id="b0" style="width:0"></div><div style="margin-top:6px">Non : <b id="n1">0</b></div><div class="bar" id="b1" style="width:0"></div></div>
+<button id="vr" style="margin-top:8px;min-height:34px;font-size:.85rem">Remettre le vote à zéro</button></div>
+</div>
+</div>
+</main>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var cv=$('cv'),cx=cv.getContext('2d'),W=520,H=400,B=370,r0=Math.min(window.devicePixelRatio||1,2);
+cv.width=W*r0;cv.height=H*r0;cx.setTransform(r0,0,0,r0,0,0);
+var bottle=new Path2D('M235 20V60Q235 82 180 104V348Q180 370 202 370H318Q340 370 340 348V104Q285 82 285 60V20Z');
+var glass=new Path2D('M185 140L200 358Q201 370 213 370H307Q319 370 320 358L335 140Z');
+var WB=[170,214,248,1],OIL=[244,196,48,1],DYE=[220,30,40,1];
+var SYR={g:[214,31,60,1],m:[40,170,90,1],c:[250,200,40,1]};
+var yW=280,yO=167.5,S,steps,tok=0,votes=[0,0];
+function col(a,al){return 'rgba('+Math.round(a[0])+','+Math.round(a[1])+','+Math.round(a[2])+','+(al==null?1:al)+')'}
+function mix(a,b,t){return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t,1]}
+function ap(v,t,sp,dt){var d=t-v;return Math.abs(d)<=sp*dt?t:v+(d>0?1:-1)*sp*dt}
+function busy(){return S.now<S.busyUntil||!!S.tab}
+function pour(c,t){S.pourC=c;S.pourT=t;S.busyUntil=S.now+t}
+var STEPS={
+1:[
+{b:"Verser l’eau dans le verre",r:function(){S.wt=138;pour(WB,2.1);return "Je verse de l’eau dans le verre."}},
+{b:"Ajouter du sirop",r:function(){S.dye=SYR[document.querySelector('input[name=sy]:checked').value];S.blobT=1;pour(S.dye,1.3);return "J’ajoute du sirop : il coule au fond du verre."}},
+{b:"Remuer",r:function(){S.tintT=.8;S.blobT=0;S.stir=3.6;S.busyUntil=S.now+3.8;return "Je remue… Le sirop et l’eau se mélangent : on ne voit plus qu’un seul liquide coloré."}},
+{b:"Est-ce toujours vrai ?",r:function(){$('vote').hidden=false;return "Le sirop et l’eau se mélangent. Est-ce que c’est toujours vrai quand on mélange deux liquides ? Votez !"}},
+{b:"Vérifier avec l’huile (partie 2)",r:function(){init(2)}}],
+2:[
+{b:"Verser l’eau jusqu’au trait",r:function(){S.wt=90;pour(WB,1.5);return "Je verse l’eau jusqu’au trait bleu (un tiers de la bouteille)."}},
+{b:"Ajouter quelques gouttes de colorant",r:function(){S.dye=DYE;S.plume=1;S.drops=0;S.busyUntil=S.now+2.3;return "J’ajoute quelques gouttes de colorant : elles tombent dans l’eau, mais l’eau n’est pas encore colorée partout."}},
+{b:"Boucher et agiter",r:function(){S.stopper=1;S.shake=2.2;S.tintT=1;S.busyUntil=S.now+3.2;return "Je bouche la bouteille et j’agite : maintenant toute l’eau est colorée."}},
+{b:"Verser l’huile jusqu’au trait",r:function(){S.stopper=0;S.o=S.w;S.ot=202.5;pour(OIL,1.9);var k=tok;setTimeout(function(){if(k==tok)$('msg').textContent="Observation : l’huile reste au-dessus de l’eau colorée. Les deux liquides ne se mélangent pas !"},2100);return "Je retire le bouchon et je verse l’huile jusqu’au trait orange. Observe bien…"}},
+{b:"Ajouter une pastille (partie 3)",r:function(){init(3)}}],
+3:[
+{b:"Ajouter la demi-pastille effervescente",r:function(){S.tab={x:262,y:30,s:1};S.acc=0;return "J’ajoute la demi-pastille, sans bouchon et sans secouer. Observe…"}},
+{b:"Montrer les états de la matière",r:function(){S.labels=true;return "Solide : la pastille. Liquides : l’eau colorée et l’huile. Gaz : les bulles, qui font monter l’eau colorée comme dans une lampe à lave."}}]
+};
+var INTRO={1:"Matériel : un verre, de l’eau et du sirop.",2:"Matériel : une bouteille transparente avec deux traits, de l’eau, du colorant alimentaire et de l’huile de tournesol.",3:"Matériel : la bouteille de la partie 2 et une demi-pastille effervescente."};
+var TTL={1:"Partie 1 : sirop et eau",2:"Partie 2 : eau et huile",3:"Partie 3 : la pastille"};
+function init(p){
+  tok++;
+  S={p:p,idx:0,w:0,wt:0,o:0,ot:0,tint:0,tintT:0,dye:DYE,plume:0,blob:0,blobT:0,pourT:0,pourC:WB,shake:0,stopper:0,drops:-1,stir:0,tab:null,bub:[],fall:[],acc:0,labels:false,now:0,busyUntil:0,dy:p==1?100:0};
+  if(p==3){S.w=S.wt=90;S.o=S.ot=202.5;S.tint=S.tintT=1}
+  steps=STEPS[p];
+  $('vote').hidden=true;$('sw').hidden=p!=1;
+  for(var i=1;i<4;i++)$('t'+i).setAttribute('aria-pressed',i==p);
+  $('ttl').textContent=TTL[p];$('msg').textContent=INTRO[p];render();
+}
+function render(){
+  $('lst').innerHTML=steps.map(function(x,i){return '<li class="'+(i<S.idx?'done':i==S.idx?'cur':'')+'">'+x.b+'</li>'}).join('');
+  $('go').textContent=S.idx<steps.length?steps[S.idx].b:"Recommencer cette partie";
+}
+$('go').onclick=function(){
+  if(busy())return;
+  if(S.idx>=steps.length){init(S.p);return}
+  var st=steps[S.idx];S.idx++;var m=st.r();if(m)$('msg').textContent=m;render();
+};
+for(var i=1;i<4;i++)(function(n){$('t'+n).onclick=function(){init(n)}})(i);
+function showVotes(){
+  var t=Math.max(1,votes[0]+votes[1]);
+  for(var i=0;i<2;i++){$('n'+i).textContent=votes[i];$('b'+i).style.width=(votes[i]/t*100)+'%'}
+}
+$('v0').onclick=function(){votes[0]++;showVotes()};
+$('v1').onclick=function(){votes[1]++;showVotes()};
+$('vr').onclick=function(){votes=[0,0];showVotes()};
+function upd(dt){
+  S.now+=dt;
+  S.w=ap(S.w,S.wt,70,dt);S.o=ap(S.o,S.ot,70,dt);if(S.ot>0&&S.o<S.w)S.o=S.w;
+  if(S.drops<0||S.drops>1.4)S.tint=ap(S.tint,S.tintT,S.shake>0?.6:.3,dt);
+  S.blob=ap(S.blob,S.blobT,.8,dt);
+  S.pourT=Math.max(0,S.pourT-dt);S.shake=Math.max(0,S.shake-dt);S.stir=Math.max(0,S.stir-dt);
+  if(S.drops>=0){S.drops+=dt;if(S.drops>1.8)S.drops=-1}
+  var wt=B-S.w,ot=B-S.o,i;
+  if(S.tab){var t=S.tab;t.y=Math.min(t.y+50*dt,352);
+    if(t.y>wt){t.s-=dt/22;S.acc+=dt*(4+10*Math.max(t.s,0));
+      while(S.acc>1){S.acc--;S.bub.push({x:t.x+(Math.random()-.5)*26,y:t.y-8,r:2.5+Math.random()*2.5,b:0})}}
+    if(t.s<=0){S.tab=null;$('msg').textContent="La pastille a fondu et a libéré des bulles de gaz. Les bulles ont fait monter l’eau colorée à travers l’huile, puis l’eau colorée est retombée."}}
+  for(i=S.bub.length-1;i>=0;i--){var b=S.bub[i];b.y-=(b.b?38:60)*dt;b.x=Math.max(195,Math.min(325,b.x+Math.sin(b.y*.08+i)*.35));
+    if(b.y<wt&&!b.b)b.b=1;
+    if(b.y<ot){S.fall.push({x:b.x,y:b.y,r:b.r*1.5,v:0});S.bub.splice(i,1)}}
+  for(i=S.fall.length-1;i>=0;i--){var f=S.fall[i];f.v=Math.min(f.v+50*dt,70);f.y+=f.v*dt;if(f.y>wt)S.fall.splice(i,1)}
+  $('go').disabled=busy();
+}
+function layer(top,bot,c,amp){
+  cx.fillStyle=c;cx.beginPath();cx.moveTo(165,bot);
+  for(var x=165;x<=355;x+=8)cx.lineTo(x,top+(amp?Math.sin(x*.07+S.now*18)*amp:0));
+  cx.lineTo(355,bot);cx.closePath();cx.fill();
+}
+function line(x0,y0,x1,y1){cx.beginPath();cx.moveTo(x0,y0);cx.lineTo(x1,y1);cx.stroke()}
+function tag(txt,fx,fy,c,ty){cx.strokeStyle=c;cx.lineWidth=2;line(fx,fy,372,ty);cx.fillStyle=c;cx.font='bold 13px sans-serif';cx.textAlign='left';cx.fillText(txt,376,ty+4)}
+function draw(){
+  var cs=getComputedStyle(document.documentElement),wire=cs.getPropertyValue('--wire'),acc=cs.getPropertyValue('--acc');
+  cx.clearRect(0,0,W,H);
+  var p=S.p,path=p==1?glass:bottle,dy=S.dy,top=B-Math.max(S.w,S.o),tp=B-S.w,i;
+  if(S.pourT>0){cx.fillStyle=col(S.pourC);cx.beginPath();cx.moveTo(196,4+dy);cx.lineTo(252,4+dy);cx.lineTo(260,22+dy);cx.lineTo(250,36+dy);cx.lineTo(200,36+dy);cx.closePath();cx.fill();cx.strokeStyle=wire;cx.lineWidth=2;cx.stroke();cx.fillRect(255,22+dy,5,top-22-dy)}
+  cx.save();
+  if(S.shake>0){cx.translate(260,300);cx.rotate(Math.sin(S.now*30)*.07);cx.translate(-260,-300)}
+  cx.save();cx.clip(path);
+  var amp=S.shake>0?5:0;
+  if(S.o>S.w)layer(B-S.o,B,col(OIL),0);
+  if(S.w>0){layer(tp,B,col(mix(WB,S.dye,S.tint)),amp);
+    if(S.plume&&S.tint<1){var g=cx.createLinearGradient(0,tp,0,tp+S.w*.9);g.addColorStop(0,col(S.dye,.9*(1-S.tint)));g.addColorStop(1,col(S.dye,0));cx.fillStyle=g;cx.fillRect(170,tp,180,S.w)}
+    if(S.blob>0){cx.fillStyle=col(S.dye,.95);cx.fillRect(170,B-30*S.blob,180,30*S.blob)}}
+  if(S.tab){var t=S.tab;cx.fillStyle='#f6f3ea';cx.strokeStyle='#8a8478';cx.lineWidth=1.5;cx.beginPath();cx.ellipse(t.x,t.y,15*t.s+2,6*t.s+1.5,0,0,7);cx.fill();cx.stroke()}
+  for(i=0;i<S.fall.length;i++){var f=S.fall[i];cx.fillStyle=col(DYE,.9);cx.beginPath();cx.arc(f.x,f.y,f.r,0,7);cx.fill()}
+  for(i=0;i<S.bub.length;i++){var b=S.bub[i];
+    if(b.b){cx.fillStyle=col(DYE,.9);cx.beginPath();cx.arc(b.x,b.y+b.r*.8,b.r*1.5,0,7);cx.fill()}
+    cx.fillStyle='rgba(255,255,255,.8)';cx.strokeStyle='rgba(255,255,255,.95)';cx.lineWidth=1;cx.beginPath();cx.arc(b.x,b.y,b.r,0,7);cx.fill();cx.stroke()}
+  cx.restore();
+  cx.lineWidth=3;cx.strokeStyle=wire;cx.stroke(path);
+  cx.fillStyle='rgba(255,255,255,.2)';cx.fillRect(p==1?198:190,p==1?155:125,8,190);
+  if(p>1){cx.lineWidth=2.5;cx.setLineDash([6,4]);cx.strokeStyle='#3b8cff';line(168,yW,352,yW);cx.strokeStyle='#e8870a';line(168,yO,352,yO);cx.setLineDash([]);
+    cx.font='bold 13px sans-serif';cx.textAlign='right';cx.fillStyle='#3b8cff';cx.fillText('trait eau',164,yW+4);cx.fillStyle='#e8870a';cx.fillText('trait huile',164,yO+4)}
+  if(S.stopper){cx.fillStyle='#a0663a';cx.strokeStyle=wire;cx.lineWidth=2;cx.fillRect(230,6,60,20);cx.strokeRect(230,6,60,20)}
+  if(S.stir>0){var x=260+Math.sin(S.now*7)*28;cx.strokeStyle='#b9b2a5';cx.lineWidth=6;cx.lineCap='round';line(x,330,300+(x-260)*.2,100);cx.lineCap='butt'}
+  cx.restore();
+  if(S.drops>=0)for(i=0;i<3;i++){var ph=(S.drops-i*.35)/.8;if(ph>0&&ph<1){cx.fillStyle=col(DYE);cx.beginPath();cx.arc(257+i*3,20+(top-20)*ph*ph,4,0,7);cx.fill()}}
+  if(p==3&&S.labels){
+    if(S.tab)tag('Solide (pastille)',S.tab.x+18,S.tab.y,'#8b5cf6',Math.min(S.tab.y,350));
+    tag('Liquide (huile)',328,(B-S.o+tp)/2-6,acc,(B-S.o+tp)/2-6);
+    tag('Liquide (eau)',330,(tp+B)/2+25,acc,(tp+B)/2+25);
+    var bx=S.bub.length?S.bub[0].x:285,by=S.bub.length?S.bub[0].y:70;tag('Gaz (bulles)',bx+6,by,'#e8870a',Math.max(by,40))}
+}
+var last=0;
+function frame(ts){var dt=Math.min(.05,(ts-last)/1000);last=ts;upd(dt);draw();requestAnimationFrame(frame)}
+init(1);requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
